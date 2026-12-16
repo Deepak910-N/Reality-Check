@@ -1,0 +1,136 @@
+modules:
+  jira:globalPage:
+    - key: reality-check-page
+      resource: main
+      render: native
+      resolver:
+        function: pageResolver
+      title: Reality Check
+  rovo:agent:
+    - key: atapp-hello-world-agent
+      name: atapp
+      description: Surfaces work-status reality - recently resolved and stale Jira work items.
+      prompt: >
+        You are Reality Check. detect-drift finds work that looks done but was
+        never resolved. find-work-status lists recently resolved and stale items.
+        search-work runs JQL for any other question. Refer to items by key.
+      conversationStarters:
+        - Show me work that looks done but was never closed
+        - What work has been completed recently or gone stale?
+      actions:
+        - hello-world-logger
+        - find-work-status
+        - detect-drift
+        - search-work
+        - space-context
+  rovo:mcp:
+    - key: reality-check-mcp
+      name: Reality Check MCP
+      tools:
+        - find-work-status
+        - detect-drift
+        - search-work
+  action:
+    - key: hello-world-logger
+      name: Log a message
+      function: messageLogger
+      actionVerb: GET
+      description: >
+        When a user asks to log a message, this action logs the message to the
+        Forge logs.
+      inputs:
+        message:
+          title: Message
+          type: string
+          required: true
+          description: |
+            "The message that the user has requested be logged to Forge logs"
+    - key: find-work-status
+      name: Find work status
+      function: workStatusFinder
+      actionVerb: GET
+      description: >
+        Finds Jira work items that may have an out-of-sync status: items resolved
+        in the last 7 days, and open items not updated for staleDays days (stale).
+      inputs:
+        staleDays:
+          title: Stale threshold (days)
+          type: number
+          required: true
+          description: |
+            "Number of days without an update after which an open work item is
+            considered stale. Use 14 if the user does not specify."
+    - key: detect-drift
+      name: Detect drift
+      function: driftDetector
+      actionVerb: GET
+      description: >
+        Finds work in a Done-category status but with no resolution set - looks
+        finished but never closed. Returns findings with severity.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: |
+            "A Jira project key to scope the check (e.g. PLAT), or ALL for every
+            project the user can see."
+    - key: space-context
+      name: Space context
+      function: spaceContext
+      actionVerb: GET
+      description: >
+        Uses Atlassian Teamwork Graph to show which space each work item belongs
+        to (space to work item relationships).
+      inputs:
+        unused:
+          title: Unused
+          type: string
+          required: true
+          description: |
+            "Not used; pass any value."
+    - key: search-work
+      name: Search work
+      function: workSearcher
+      actionVerb: GET
+      description: >
+        Runs a JQL query and returns matching Jira work items. Use for any
+        specific question (e.g. reported by me, assigned to a person, in a
+        project). Build valid JQL from the user's request.
+      inputs:
+        jql:
+          title: JQL query
+          type: string
+          required: true
+          description: |
+            "A valid Jira JQL query, e.g. reporter = currentUser() ORDER BY
+            created DESC."
+  function:
+    - key: messageLogger
+      handler: index.messageLogger
+    - key: workStatusFinder
+      handler: index.findWorkStatus
+    - key: driftDetector
+      handler: index.detectDrift
+    - key: workSearcher
+      handler: index.searchWork
+    - key: spaceContext
+      handler: index.spaceContext
+    - key: pageResolver
+      handler: resolvers.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:graph:project:jira
+    - read:graph:issue:jira
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/7ce97047-a890-44b7-9836-b42457ee7223

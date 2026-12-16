@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Forge
+.forge/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+
+# Env / secrets (none currently, but never commit these)
+.env
+.env.*
+*.pem
+credentials.json
